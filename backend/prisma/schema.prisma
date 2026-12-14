@@ -1,0 +1,54 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+enum QuestionType {
+  TEXT
+  RATING
+  MULTIPLE_CHOICE
+}
+
+model Survey {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  questions   Question[]
+  skipRules   SkipRule[]
+}
+
+model Question {
+  id       String       @id @default(cuid())
+  surveyId String
+  text     String
+  type     QuestionType
+  order    Int
+  options  String[]
+
+  survey        Survey     @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  outgoingRules SkipRule[] @relation("FromQuestion")
+  incomingRules SkipRule[] @relation("ToQuestion")
+}
+
+model SkipRule {
+  id             String @id @default(cuid())
+  surveyId       String
+  fromQuestionId String
+  toQuestionId   String
+  expectedAnswer String
+
+  survey       Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  fromQuestion Question @relation("FromQuestion", fields: [fromQuestionId], references: [id], onDelete: Cascade)
+  toQuestion   Question @relation("ToQuestion", fields: [toQuestionId], references: [id], onDelete: Cascade)
+}
