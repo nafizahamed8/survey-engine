@@ -101,7 +101,45 @@ Client / Swagger UI
             └───────────────────────────────┘
 ```
 
----
+
+## Database Schema (ER Diagram)
+
+```mermaid
+erDiagram
+    Survey {
+        String id PK "cuid()"
+        String title
+        String description "nullable"
+        DateTime createdAt "default now()"
+        DateTime updatedAt "auto-updated"
+    }
+
+    Question {
+        String id PK "cuid()"
+        String surveyId FK
+        String text
+        QuestionType type "TEXT, RATING, MULTIPLE_CHOICE"
+        Int order
+        String[] options "Postgres array"
+    }
+
+    SkipRule {
+        String id PK "cuid()"
+        String surveyId FK
+        String fromQuestionId FK
+        String toQuestionId FK
+        String expectedAnswer
+    }
+
+    Survey ||--o{ Question : "has"
+    Survey ||--o{ SkipRule : "defines"
+    Question ||--o{ SkipRule : "outgoingRules (fromQuestionId)"
+    Question ||--o{ SkipRule : "incomingRules (toQuestionId)"
+```
+
+* **`QuestionType` Enum:** `TEXT` | `RATING` | `MULTIPLE_CHOICE`
+* **Cascading Deletes (`onDelete: Cascade`):** Deleting a `Survey` removes all its `Question` and `SkipRule` records; deleting a `Question` automatically removes any `SkipRule` referencing it as either `fromQuestionId` or `toQuestionId`.
+
 
 ## Core Engineering Highlights
 
